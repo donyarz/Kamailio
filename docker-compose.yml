@@ -1,0 +1,20 @@
+version: '3.7'
+services:
+  fluentbit:
+    image: fluent/fluent-bit:4.0.12-debug
+    container_name: fluentbit_test
+
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf 
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - fluentd
+
+  fluentd:
+    image: fluent/fluentd:latest
+    container_name: fluentd_test
+    volumes:
+      - ./fluentd.conf:/fluentd/etc/fluent.conf 
+    ports:
+      - "24224:24224"

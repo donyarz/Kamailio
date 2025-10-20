@@ -1,0 +1,9 @@
+
+*.db
+flb_tail.db 
+*.log
+/logs/
+
+.DS_Store
+.vscode/
+/vendor/
