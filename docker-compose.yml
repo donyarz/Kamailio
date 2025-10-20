@@ -6,13 +6,14 @@ services:
 
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf 
+      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+      - ./parsers.conf:/fluent-bit/etc/parsers.conf:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - fluentd
 
   fluentd:
-    image: fluent/fluentd:latest
+    image: fluent/fluentd:v1.16-debian-1
     container_name: fluentd_test
     volumes:
       - ./fluentd.conf:/fluentd/etc/fluent.conf 
