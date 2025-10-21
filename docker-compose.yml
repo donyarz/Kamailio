@@ -19,3 +19,5 @@ services:
       - ./fluentd.conf:/fluentd/etc/fluent.conf 
     ports:
       - "24224:24224"
+    tmpfs:
+      - /tmp:size=64m,mode=1777
