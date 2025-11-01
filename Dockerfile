@@ -1,21 +1,30 @@
-# از ایمیج رسمی Fluentd به عنوان Base Image استفاده کنید
-FROM fluent/fluentd:v1.16.3-debian-1.0
+# fluentd/Dockerfile
 
-# --- گام جدید: نصب پلاگین ---
-
-# ۱. تغییر کاربر به root برای نصب پلاگین
-# این کار مشکل Errno::ENOENT را در حین ساخت ایمیج حل می کند
+FROM fluent/fluentd:edge-debian
 USER root
 
-# ۲. نصب پلاگین با استفاده از gem (چون fluent-gem هم از همان مشکلات کاربر رنج می برد)
-# از دستور gem به جای fluent-gem استفاده می کنیم.
-# همچنین flag --no-user-install را اضافه می کنیم تا پلاگین در مسیر سیستمی نصب شود.
-RUN gem install fluent-plugin-record-modifier --no-user-install
+# To connect to docker.elastic.co/elasticsearch/elasticsearch:8.x, it requires elasticsearch v8 gem
+# Ref. https://github.com/elastic/elasticsearch-ruby/blob/main/README.md#compatibility
+RUN gem install elasticsearch --no-document --version 8.19.0
 
-# ۳. بازگشت به کاربر fluent برای اجرای امن کانتینر
+# Remove any existing fluent-plugin-elasticsearch versions
+# First try normal uninstall
+RUN gem uninstall fluent-plugin-elasticsearch --all --force --executables 2>&1 || true
+
+# Force removal by finding and removing gem directories manually
+RUN find /usr/local/bundle -name "*fluent-plugin-elasticsearch*" -type d -exec rm -rf {} + 2>/dev/null || true && \
+    find /usr/local/bundle -name "*fluent-plugin-elasticsearch*" -type f -delete 2>/dev/null || true
+
+# Clear gem cache
+RUN gem cleanup fluent-plugin-elasticsearch 2>/dev/null || true
+
+# Install the specific version we need
+RUN gem install fluent-plugin-elasticsearch --no-document --version 5.4.3
+
+# Verify the installed version (should show 5.4.3)
+RUN gem list fluent-plugin-elasticsearch
+
+# Create buffer directory
+RUN mkdir -p /fluentd/buffer && chown -R fluent /fluentd
+
 USER fluent
-
-# --- گام های اختیاری شما ---
-# این بخش را فقط اگر می خواهید فایل fluent.conf به صورت ثابت در ایمیج باشد، نگه دارید.
-# اگر ترجیح می دهید از Mount کردن Volume استفاده کنید، این خط را حذف کنید.
-COPY fluentd.conf /fluentd/etc/fluentd.conf

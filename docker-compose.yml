@@ -1,5 +1,45 @@
 version: '3.7'
 services:
+
+  elasticsearch:
+    image: docker.resaa.net/elasticsearch:8.17.1
+    container_name: elasticsearch
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - ./elasticsearch/config/:/usr/share/elasticsearch/config/
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - bootstrap.memory_lock=true
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail localhost:9200/_cat/health || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    networks:
+      - log_network 
+
+  kibana:
+    image: docker.resaa.net/kibana:8.17.1
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    volumes:
+      - ./kibana/kibana.yml:/usr/share/kibana/config/kibana.yml
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - log_network 
   fluentbit:
     image: fluent/fluent-bit:4.0.12-debug
     container_name: fluentbit_test
@@ -11,13 +51,25 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - fluentd
+    networks:
+      - log_network 
 
   fluentd:
-    image: fluent/fluentd:v1.16-debian-1
+    build: .
     container_name: fluentd_test
     volumes:
       - ./fluentd.conf:/fluentd/etc/fluent.conf 
+      - ./fluentd-buffers:/var/log/fluentd-buffers
     ports:
       - "24224:24224"
     tmpfs:
       - /tmp:size=64m,mode=1777
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - log_network 
+
+networks:
+  log_network:
+    driver: bridge 
